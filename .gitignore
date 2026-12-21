@@ -1,5 +1,10 @@
 /llama.cpp/
 /llama.cpp.tmp/
 /models/
+/mmproj/
+/lora/
+/dashboard/
 /build.log
 __pycache__/
+*.pyc
+*.log
