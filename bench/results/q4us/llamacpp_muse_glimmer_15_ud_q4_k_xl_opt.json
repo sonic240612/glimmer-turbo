@@ -1,0 +1,243 @@
+{
+  "id": "llamacpp_muse_glimmer_15_ud_q4_k_xl_opt",
+  "meta": {
+    "id": "llamacpp_muse_glimmer_15_ud_q4_k_xl_opt",
+    "display": "Muse-Glimmer-1.5-30B UD-Q4_K_XL (llama.cpp 최적화 · 245.0W)",
+    "short": "llama.cpp UD-Q4_K_XL",
+    "engine": "llama.cpp b13526 (draft-dflash2, 320K, b1024/ub256, q8_0 KV, CPU mmproj · 245.0W)",
+    "quant": "UD-Q4_K_XL + DFlash-2 + mmproj",
+    "max_ctx": 327680,
+    "power_limit_w": 245.0,
+    "kind": "llamacpp",
+    "model_arg": "muse-glimmer-1.5-ud-q4kxl",
+    "vision": true
+  },
+  "timestamp": "2026-12-21T13:44:07",
+  "load": {
+    "load_s": 10.26,
+    "vram_before_mib": 1315,
+    "vram_loaded_mib": 20507,
+    "vram_used_delta_mib": 19192,
+    "health": {
+      "status": "ok"
+    }
+  },
+  "speed": {
+    "conv_ko": {
+      "decode_tps": 40.2,
+      "ttft_s": 0.386,
+      "draft_acc_pct": 6.3,
+      "runs": [
+        {
+          "pred_n": 256,
+          "pred_tps": 27.1,
+          "prompt_n": 177,
+          "prompt_tps": 464.4,
+          "ttft_s": 0.496,
+          "draft_n": 2265,
+          "draft_acc": 97
+        },
+        {
+          "pred_n": 256,
+          "pred_tps": 47.8,
+          "prompt_n": 187,
+          "prompt_tps": 675.6,
+          "ttft_s": 0.346,
+          "draft_n": 1685,
+          "draft_acc": 137
+        },
+        {
+          "pred_n": 256,
+          "pred_tps": 45.8,
+          "prompt_n": 181,
+          "prompt_tps": 737.7,
+          "ttft_s": 0.315,
+          "draft_n": 1800,
+          "draft_acc": 131
+        }
+      ]
+    },
+    "code_py": {
+      "decode_tps": 94.3,
+      "ttft_s": 0.308,
+      "draft_acc_pct": 22.3,
+      "runs": [
+        {
+          "pred_n": 256,
+          "pred_tps": 97.0,
+          "prompt_n": 178,
+          "prompt_tps": 713.3,
+          "ttft_s": 0.309,
+          "draft_n": 841,
+          "draft_acc": 197
+        },
+        {
+          "pred_n": 256,
+          "pred_tps": 107.6,
+          "prompt_n": 172,
+          "prompt_tps": 728.1,
+          "ttft_s": 0.302,
+          "draft_n": 761,
+          "draft_acc": 203
+        },
+        {
+          "pred_n": 256,
+          "pred_tps": 78.3,
+          "prompt_n": 172,
+          "prompt_tps": 703.5,
+          "ttft_s": 0.314,
+          "draft_n": 1030,
+          "draft_acc": 186
+        }
+      ]
+    },
+    "struct_json": {
+      "decode_tps": 123.0,
+      "ttft_s": 0.433,
+      "draft_acc_pct": 41.3,
+      "runs": [
+        {
+          "pred_n": 220,
+          "pred_tps": 86.4,
+          "prompt_n": 203,
+          "prompt_tps": 555.0,
+          "ttft_s": 0.439,
+          "draft_n": 615,
+          "draft_acc": 178
+        },
+        {
+          "pred_n": 244,
+          "pred_tps": 151.3,
+          "prompt_n": 191,
+          "prompt_tps": 548.3,
+          "ttft_s": 0.423,
+          "draft_n": 390,
+          "draft_acc": 217
+        },
+        {
+          "pred_n": 164,
+          "pred_tps": 131.4,
+          "prompt_n": 178,
+          "prompt_tps": 524.0,
+          "ttft_s": 0.436,
+          "draft_n": 300,
+          "draft_acc": 144
+        }
+      ],
+      "json_valid": "3/3"
+    },
+    "prose_en": {
+      "decode_tps": 63.5,
+      "ttft_s": 0.411,
+      "draft_acc_pct": 13.8,
+      "runs": [
+        {
+          "pred_n": 256,
+          "pred_tps": 40.3,
+          "prompt_n": 174,
+          "prompt_tps": 544.1,
+          "ttft_s": 0.406,
+          "draft_n": 1485,
+          "draft_acc": 153
+        },
+        {
+          "pred_n": 256,
+          "pred_tps": 36.1,
+          "prompt_n": 174,
+          "prompt_tps": 534.0,
+          "ttft_s": 0.417,
+          "draft_n": 1692,
+          "draft_acc": 138
+        },
+        {
+          "pred_n": 256,
+          "pred_tps": 114.2,
+          "prompt_n": 175,
+          "prompt_tps": 532.5,
+          "ttft_s": 0.411,
+          "draft_n": 515,
+          "draft_acc": 219
+        }
+      ]
+    },
+    "thinking_ko": {
+      "decode_tps": 68.5,
+      "ttft_s": 0.44,
+      "draft_acc_pct": 20.0,
+      "runs": [
+        {
+          "pred_n": 512,
+          "pred_tps": 84.5,
+          "prompt_n": 213,
+          "prompt_tps": 586.3,
+          "ttft_s": 0.462,
+          "draft_n": 1450,
+          "draft_acc": 414
+        },
+        {
+          "pred_n": 512,
+          "pred_tps": 52.5,
+          "prompt_n": 190,
+          "prompt_tps": 549.6,
+          "ttft_s": 0.418,
+          "draft_n": 2375,
+          "draft_acc": 351
+        }
+      ]
+    }
+  },
+  "vision": {
+    "hits": 4,
+    "total": 4,
+    "latency_s": 88.55,
+    "output": "Q4-RCO-256K | 2,536.0 tok/s | DELTA-7391-OMEGA | $48,250.00 USD"
+  },
+  "context_ladder": {
+    "16384": {
+      "prompt_n": 16845,
+      "prefill_tps": 948.1,
+      "decode_tps": 159.4,
+      "ttft_s": 17.886,
+      "niah_pass": true,
+      "vram_now_mib": 20564
+    },
+    "32768": {
+      "prompt_n": 33484,
+      "prefill_tps": 902.0,
+      "decode_tps": 133.4,
+      "ttft_s": 37.279,
+      "niah_pass": true,
+      "vram_now_mib": 20557
+    },
+    "65536": {
+      "prompt_n": 66818,
+      "prefill_tps": 864.6,
+      "decode_tps": 143.2,
+      "ttft_s": 77.516,
+      "niah_pass": true,
+      "vram_now_mib": 20545
+    },
+    "120000": {
+      "prompt_n": 122219,
+      "prefill_tps": 808.2,
+      "decode_tps": 104.3,
+      "ttft_s": 151.68,
+      "niah_pass": true,
+      "vram_now_mib": 20548
+    },
+    "240000": {
+      "prompt_n": 244291,
+      "prefill_tps": 664.4,
+      "decode_tps": 106.6,
+      "ttft_s": 368.377,
+      "niah_pass": true,
+      "vram_now_mib": 20560
+    }
+  },
+  "hardware_peak": {
+    "vram_peak_mib": 20572,
+    "power_peak_w": 245.8,
+    "power_avg_w": 229.8,
+    "temp_peak_c": 74
+  }
+}

@@ -1,156 +1,119 @@
-# glimmer-turbo
+# glimmer-turbo (Q4_US Tuned Fork)
 
-Muse Glimmer 1.5 30B on one 24 GB NVIDIA card, 1.7 to 2.1 times as fast as stock llama.cpp, with less VRAM and without
-changing what the model says.
+A layered-patch fork of [NevermindNilas/glimmer-turbo](https://github.com/NevermindNilas/glimmer-turbo) adding **`Q4_US` (`GGML_TYPE_Q4_US`)** INT4 Tensor Core acceleration for standard/dynamic `Q4_K` quantizations (such as Unsloth `UD-Q4_K_XL` and `Q4_K_M` drafter/mmproj), plus Windows CUDA/MSVC build & launch scripts.
 
-It is a patch for a pinned version of [llama.cpp](https://github.com/ggml-org/llama.cpp), an installer and a benchmark
-you can run yourself. You get the normal llama.cpp server: web UI and OpenAI-compatible API.
+The upstream `Q4_U` fast path (133 B/block for Meta's official `INT4-Q4_K` GGUF) is preserved intact, while the layered `patches/q4-us.patch` extends the same INT4 Tensor Core kernels and speculative draft-tree optimizations to `UD-Q4_K_XL` / `Q4_K_M` models at **2.30x** stock `llama.cpp` decode speed with GPU vision (`mmproj-Q4_K_M`) and 320K context inside 24 GB VRAM.
 
-## Benchmarks
+## What's New in `patches/q4-us.patch`
 
-RTX 3090, Core i7-13700K, CachyOS Linux, 2026-12-19. The card has a mild tune (custom voltage curve, 365 W limit, memory at
-10,126 instead of 9,751 MHz) that was the same in every run, so a stock card will be a little slower in all columns. A desktop
-and a browser were open during the public test. All columns use the same llama.cpp commit, the same
-official INT4 model and drafter files, 262,144 tokens of context with a q8_0 cache, and the sampling Meta recommends
-(temperature 1, top-p 0.95, top-k 64). Speeds are generated tokens per second, without prompt reading.
+Applied cleanly on top of upstream `patches/glimmer-turbo.patch` (pinned to [llama.cpp](https://github.com/ggml-org/llama.cpp) commit `e922afc`):
 
-### Fixed public prompts (`bench/bench.py`)
+- **`GGML_TYPE_Q4_US` (134 B per 256 weights)**: Extends `Q4_U` (133 B/block, single fixed scale) with an extra 1-byte arbitrary 6-bit scale `s` alongside min `m`, enabling runtime repacking and `sm_86` INT4 Tensor Core execution (`has_s=true`) for `UD-Q4_K_XL` and `Q4_K_M` weights.
+- **DFlash2 lattice & norm-fusion improvements**: Extends `dflash2_rest` for `Q4_US`, relaxes `smallops` norm fusion when `Q4_U`/`Q4_US` consumes activations directly, and expands device tree-mask ops up front in `llama-graph.cpp` to avoid splitting the first SWA/full attention fusion.
+- **Windows native support**: Adds `install.ps1` and `run.bat` tested on Windows + CUDA 13.2 + MSVC alongside updated Linux `install.sh` / `run.sh`.
 
-| prompt | no drafter | stock | glimmer-turbo |
-|---|---|---|---|
-| write code | 46 | 103 | **176** |
-| edit code | 46 | 133 | **253** |
-| explain code | 45 | 132 | **230** |
-| math | 47 | 165 | **301** |
-| JSON | 47 | 132 | **221** |
-| shell script | 47 | 104 | **158** |
-| prose | 47 | 79 | **133** |
-| advice | 47 | 81 | **131** |
-| long context (about 90,000 characters of C++) | 41 | 156 | **272** |
-| **all tokens / all time** | **46** | **113** | **192** |
-| median answer | 47 | 128 | 214 |
-| tokens per step | 1 | 3.37 | 4.32 |
-| milliseconds per step | 21.8 | 29.8 | 22.5 |
-| prompt reading (tokens per second) | 1433 | 1393 | 1710 |
-| server VRAM (MiB) | 16,940 | 19,150 | 17,882 |
+## Benchmarks (RTX 3090 · 245 W · 320K Context)
 
-"Stock" uses the drafter with the best setting we found for it (probabilistic drafts of 7 tokens). 3 answers per prompt, up
-to 700 tokens each, pooled over 3 runs of glimmer-turbo (200, 178 and 198 tokens per second: an active desktop takes GPU time)
-and 2 of stock (113 and 113). The column without a drafter has 1 answer of up to 500 tokens, from an earlier session. Raw numbers are in `bench/results/`.
+Measured on RTX 3090 (245 W power limit, Windows, CUDA 13.2) with 327,680-token `q8_0` KV cache (`-c 327680 -ctk q8_0 -ctv q8_0 -b 1024 -ub 256`), `SPEC_TREE_N=32`, `SPEC_TREE_GROW=0.01,0.25,0.5`, `GGML_CUDA_U4_PREFETCH=2048`. Raw JSON measurements and `summary.csv` are in `bench/results/q4us/`.
 
-### Coding agent replay
+| Metric | Stock `llama.cpp` (`UD-Q4_K_XL`, CPU mmproj) | Upstream `glimmer-turbo` (`INT4`, `Q4_U`, GPU mmproj) | **Tuned `glimmer-turbo` (`UD-Q4_K_XL`, `Q4_US`, GPU mmproj)** | Tuned vs. Stock |
+|---|---:|---:|---:|---:|
+| Model load time | 10.26 s | 13.31 s | **13.22 s** | 1.29x |
+| Peak VRAM | 20,572 MiB | 22,164 MiB | **22,421 MiB** (no spill) | +1,849 MiB |
+| Avg / Peak power | 229.8 / 245.8 W | 240.6 / 246.9 W | **240.4 / 247.4 W** | +10.6 W |
+| Peak temperature | 74 °C | 73 °C | **73 °C** | -1 °C |
+| **Short-prompt avg decode (5 tasks)** | 77.9 t/s | 179.7 t/s | **179.5 t/s** | **2.30x** |
+| └ Korean chat (`conv_ko`) | 40.2 t/s | 94.5 t/s | **94.5 t/s** | 2.35x |
+| └ Python coding (`code_py`) | 94.3 t/s | 182.5 t/s | **182.2 t/s** | 1.93x |
+| └ Structured JSON (`struct_json`) | 123.0 t/s | 289.6 t/s | **289.3 t/s** (3/3 pass) | 2.35x |
+| └ English prose (`prose_en`) | 63.5 t/s | 157.7 t/s | **156.0 t/s** | 2.46x |
+| └ Korean reasoning (`thinking_ko`) | 68.5 t/s | 174.1 t/s | **175.7 t/s** | 2.56x |
+| **Vision OCR (4/4 pass)** | 88.55 s (CPU) | 2.64 s (GPU) | **2.58 s (GPU)** | **34.3x faster** |
+| **Long-context avg prefill (16K–240K)** | 837.5 t/s | 1,189.1 t/s | **1,225.3 t/s** | **1.46x** |
+| └ 16K / 32K / 64K prefill | 948.1 / 902.0 / 864.6 t/s | 1,413.0 / 1,352.4 / 1,238.8 t/s | **1,462.7 / 1,397.3 / 1,277.9 t/s** | 1.54x / 1.55x / 1.48x |
+| └ 120K / 240K prefill | 808.2 / 664.4 t/s | 1,087.4 / 854.1 t/s | **1,116.6 / 871.8 t/s** | 1.38x / 1.31x |
+| └ 240K TTFT (NIAH 5/5 pass) | 368.38 s | 281.87 s | **276.20 s** | **-92.18 s** |
+| **Long-context avg decode (16K–240K)** | 129.4 t/s | 244.4 t/s | **217.2 t/s** | **1.68x** |
+| └ 16K / 32K / 64K decode | 159.4 / 133.4 / 143.2 t/s | 303.8 / 262.3 / 278.7 t/s | **265.3 / 255.9 / 234.7 t/s** | 1.66x / 1.92x / 1.64x |
+| └ 120K / 240K decode | 104.3 / 106.6 t/s | 246.7 / 130.5 t/s | **182.3 / 147.8 t/s** | 1.75x / 1.39x |
 
-24 real turns of one coding agent session, 7,000 to 37,000 tokens of context, 524,288 tokens of cache, top-k 20, with a
-small LoRA adapter loaded. The session is private, so you cannot repeat this one.
+![Q4_US Architecture and Speed Comparison](bench/reports/q4us_arch_and_speed_kr.png)
 
-| | stock (2 runs) | glimmer-turbo (4 runs) |
-|---|---|---|
-| median turn | 122 | 253 |
-| all tokens / all time | 112 | 235 (single runs 228 to 244) |
-| milliseconds per step | 30.8 | 22.1 |
-| server VRAM (MiB) | 21,446 | 20,178 |
-
-Stock here is the older, slower setting (greedy drafts of 7 tokens), so part of this gain is the better draft setting.
-
-**What to expect:** predictable text (code, edits, tool calls, math) gains most. Stories and open advice are slower on
-every setup, because the drafter guesses fewer words correctly. Single runs vary by 5 to 10 %.
+![Q4_US vs INT4 Context Scaling and VRAM](bench/reports/q4us_vs_int4_context_scaling_kr.png)
 
 ## Setup
 
-You need:
+### Requirements
 
-- Linux with an NVIDIA card of 24 GB. Tested on the RTX 3090 only. RTX 30 and newer should build, but the kernels are tuned
-  for the 3090. AMD and WSL are untested.
-  For native Windows 11 there is an unofficial build by ApatheticMioz:
-  [glimmer-turbo-win](https://github.com/ApatheticMioz/glimmer-turbo-win). I have not checked its scripts or binaries.
-- A recent NVIDIA driver and the CUDA toolkit (tested with CUDA 13.5), plus `git`, `cmake`, `curl` and a C++ compiler
-  - Arch: `sudo pacman -S --needed cuda cmake git base-devel`
-  - Ubuntu: install CUDA from [NVIDIA](https://developer.nvidia.com/cuda-downloads), then `sudo apt install build-essential cmake git curl`
-- About 19 GB of disk space
+- NVIDIA GPU with 24 GB VRAM and compute capability `>= 8.0` (tuned and tested on RTX 3090 / `sm_86`).
+- Recent NVIDIA driver + [CUDA Toolkit](https://developer.nvidia.com/cuda-downloads) (tested on Windows with CUDA 13.2 + Visual Studio 2022 MSVC, and Linux with CUDA 13.5 + GCC).
+- `git`, `cmake`, and `huggingface_hub` (`hf` / `huggingface-cli`) if auto-downloading the `ud` preset.
 
-```bash
-git clone https://github.com/NevermindNilas/glimmer-turbo && cd glimmer-turbo
-./install.sh     # fetches and patches llama.cpp, builds it (about 6 minutes on a 13700K), downloads 17.6 GB of model files
-./run.sh         # starts the server
+### Windows (PowerShell)
+
+```powershell
+git clone https://github.com/sonic240612/glimmer-turbo.git
+cd glimmer-turbo
+
+# Build llama-server with layered patches (glimmer-turbo.patch + q4-us.patch)
+# and download UD-Q4_K_XL + dflash-Q4_K_M + mmproj-Q4_K_M:
+.\install.ps1 -Preset ud
+
+# Or build only if you already have the GGUF files:
+.\install.ps1 -BuildOnly
+
+# Run with tuned defaults (Q4_US + GPU mmproj + 320K context):
+.\run.bat
 ```
 
-Open http://127.0.0.1:8080 for the chat page. For other programs, use:
+To point `run.bat` at existing model directories or an optional LoRA adapter:
 
-- Base URL: `http://127.0.0.1:8080/v1`
-- Model: `muse-glimmer-1.5-30b`
-- API key: anything
+```cmd
+set MODELS=C:\path\to\models
+set MMPROJ_DIR=C:\path\to\mmproj
+set LORA=C:\path\to\adapter.gguf
+run.bat
+```
 
-Already have the two model files? `MODELS=/path/to/folder ./install.sh`, and the same for `run.sh`.
+### Linux
 
-### Options
+```bash
+git clone https://github.com/sonic240612/glimmer-turbo.git
+cd glimmer-turbo
 
-| setting | default | meaning |
+# Default preset is 'ud' (UD-Q4_K_XL + Q4_K_M). Use PRESET=int4 for Meta's official INT4 GGUF.
+./install.sh
+./run.sh
+```
+
+Open `http://127.0.0.1:8080` for the web UI, or use `http://127.0.0.1:8080/v1` as an OpenAI-compatible API endpoint. Add `--api-key <secret>` before exposing `--host 0.0.0.0` on a network.
+
+## Options & Tuning Defaults
+
+| Environment variable | Default | Description |
 |---|---|---|
-| `CTX` | 262144 | context size. 524288 also fits in 24 GB (about 20.2 GB for the server). Lower it if VRAM is short |
-| `PORT` | 8080 | |
-| `TREE` | 1 | 0 uses a plain chain of drafts instead of a tree |
-| `MODELS` | `./models` | folder of the model files |
-| `GLIMMER_ATTN_W8` | 0 | 1 uses a different attention schedule for long contexts (by ApatheticMioz), same output. Measured 1 to 4 % faster on two other RTX 3090s and 2 to 6 % slower on mine, so try both |
+| `MODEL` (`run.bat`) / `PRESET` (`run.sh`) | `ud` | `ud` (`UD-Q4_K_XL` + `Q4_K_M` via `Q4_US`) or `int4` (Meta `INT4-Q4_K` via `Q4_U`) |
+| `CTX` | `327680` | Context size (`q8_0` KV cache). Lower if VRAM is shared with other apps |
+| `SPEC_TREE_N` | `32` | Maximum adaptive draft tree nodes |
+| `SPEC_TREE_GROW` | `0.01,0.25,0.5` | Draft tree growth thresholds |
+| `GGML_CUDA_U4_PREFETCH` | `2048` | Weight prefetch tuning for `Q4_U` / `Q4_US` kernels |
+| `LLAMA_ARG_BATCH` / `LLAMA_ARG_UBATCH` | `1024` / `256` | Prompt batch / micro-batch sizes |
+| `MODELS` / `MMPROJ_DIR` | `./models` / `./mmproj` | Model and multimodal projector directories |
+| `LORA` | *(unset)* | Optional path to a LoRA `.gguf` adapter |
+| `PORT` / `HOST` | `8080` / `127.0.0.1` | Server bind address |
 
-Anything else goes to llama-server, for example `./run.sh --lora adapter.gguf --host 0.0.0.0`. There is no password by
-default, so add `--api-key` before opening it to a network.
+## Repository Layout
 
-### Run the benchmark
+- `patches/glimmer-turbo.patch` — Upstream patch from `NevermindNilas/glimmer-turbo`
+- `patches/glimmer-w8-attn.patch` — Upstream optional W=8 long-context attention patch (`GLIMMER_ATTN_W8=1`)
+- `patches/q4-us.patch` — Layered `Q4_US` (`GGML_TYPE_Q4_US`) kernel, loader, DFlash2, and graph-fusion patch
+- `versions.env` — Pinned `llama.cpp` commit and model preset definitions (`int4` and `ud`)
+- `install.ps1` / `run.bat` — Windows build and launch scripts
+- `install.sh` / `run.sh` — Linux build and launch scripts
+- `bench/` — Upstream `bench.py` plus `bench/results/q4us/` JSONs, `summary.csv`, and `bench/reports/` charts
 
-```bash
-./run.sh                                  # in one terminal
-python3 bench/bench.py mycard             # in another, 3 to 5 minutes
-python3 bench/bench.py --compare stock turbo mycard
-```
+## Credits & License
 
-### Problems
-
-- **Out of memory at start:** close other programs that use the GPU (games, browsers), or use `CTX=65536 ./run.sh`.
-- **nvcc not found:** `NVCC=/path/to/cuda/bin/nvcc ./install.sh`
-- **Build fails:** the reason is in `build.log`. With less than 16 GB of RAM use `JOBS=2 ./install.sh`.
-- **Download stopped:** run `./install.sh` again, it continues where it left off.
-
-## How it works
-
-- **Smaller, faster weights.** Every block of 256 weights in Meta's INT4 file uses a single scale and offset, but the format
-  stores eight. The patch checks this while loading, keeps the same values in 133 instead of 144 bytes and multiplies them
-  on the GPU's INT4 tensor cores. One pass over 16 tokens drops from 31 to 19 ms, and 1.1 GB of VRAM is freed.
-- **A tree of guesses instead of a chain.** The drafter's scores give several likely continuations. The model checks 16
-  to 32 of them in one pass and keeps the longest correct path.
-- **Less overhead.** Fused kernels for attention on the q8_0 cache, norms and the drafter, and top-k on the GPU.
-
-## Does it change the output?
-
-It is built not to, and this is what was tested:
-
-- All 113.5 million weight blocks of the model and the drafter were read back from the GPU and match the file exactly.
-- Over the whole model, the output is closer to a high-precision reference than stock: average KL divergence 0.00044 against
-  0.00104 on one text and 0.00006 against 0.00038 on another. Single values inside a layer can still be less exact than
-  stock in rare cases (about 0.5 % of synthetic worst-case columns). `GGML_CUDA_U4_BITS=16` is more exact and about 3 % slower.
-- A drafted token is accepted or replaced by a rule that gives exactly the model's own distribution. Statistical tests on
-  the real code (up to 200,000 trials per setting) found no difference from plain sampling.
-
-The same seed does not give the same text as stock llama.cpp, because random numbers are used in a different order.
-
-## Data in the patch
-
-Two small tables were tuned on recorded coding agent sessions: how to grow the draft tree, and a shortcut for the drafter's
-output layer (averages and six main directions of its hidden state). They contain no text, and they affect speed only.
-
-## Limits
-
-- One request at a time gets the full speed. With `-np 2` or more the server falls back to plain drafts.
-- The fast paths are written for Muse Glimmer 1.5 INT4 with its DFlash2 drafter and a q8_0 cache. Other models and settings
-  run on normal llama.cpp code.
-- Images and video only got a quick test (one image, one short video, both read correctly). They need Meta's `mmproj` file, which
-  the installer does not download: `./run.sh --mmproj mmproj-Muse-Glimmer-1.5-30B-INT4.gguf --no-mmproj-offload`. This reads
-  pictures on the CPU, which is slow (20 seconds for one image) but needs no extra VRAM.
-- The longest context tested was about 46,000 tokens.
-- 300 tokens per second is reached on some answers, not on average. Reading the weights once takes about 15 ms per step, so
-  more needs a drafter that guesses better.
-
-## License
-
-MIT, like llama.cpp (`LICENSE`, `LICENSE.llama.cpp`). The model is not included: it is downloaded from
-[Meta's page](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF) under Apache 2.0 with Meta's usage policy.
-This project is not affiliated with Meta or with llama.cpp.
+- Built on [NevermindNilas/glimmer-turbo](https://github.com/NevermindNilas/glimmer-turbo) and [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp).
+- Code and patches are MIT licensed (`LICENSE`, `LICENSE.llama.cpp`).
+- Model weights are not included: Meta's official INT4 GGUF is on [Meta's Hugging Face page](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF) (Apache 2.0 with Meta's usage policy), and `UD-Q4_K_XL` / `Q4_K_M` files are hosted at `unsloth/Muse-Glimmer-1.5-30B-GGUF`.

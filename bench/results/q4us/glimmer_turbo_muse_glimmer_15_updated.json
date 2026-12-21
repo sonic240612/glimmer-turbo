@@ -1,0 +1,247 @@
+{
+  "id": "glimmer_turbo_muse_glimmer_15_updated",
+  "meta": {
+    "id": "glimmer_turbo_muse_glimmer_15_updated",
+    "display": "Muse-Glimmer-1.5-30B INT4 (glimmer-turbo 업데이트 후)",
+    "short": "Turbo Glimmer1.5 (Updated)",
+    "engine": "glimmer-turbo (sm_86, 320K, b1024/ub256/pf2048)",
+    "quant": "INT4-Q4_K Compact + Tree (No LoRA)",
+    "disk_gb": 17.9,
+    "max_ctx": 327680,
+    "kind": "glimmer_turbo",
+    "model_arg": "muse-glimmer-1.5-turbo",
+    "effort_off": "low",
+    "effort_low": "low",
+    "vision": true
+  },
+  "timestamp": "2026-12-21T11:57:34",
+  "load": {
+    "load_s": 13.31,
+    "vram_before_mib": 955,
+    "vram_loaded_mib": 21967,
+    "vram_used_delta_mib": 21012,
+    "ram_rss_gib": null,
+    "health": {
+      "status": "ok"
+    }
+  },
+  "speed": {
+    "conv_ko": {
+      "decode_tps": 94.5,
+      "ttft_s": 0.234,
+      "draft_acc_pct": 10.1,
+      "runs": [
+        {
+          "pred_n": 256,
+          "pred_tps": 78.2,
+          "prompt_n": 177,
+          "prompt_tps": 837.0,
+          "ttft_s": 0.277,
+          "draft_n": 1807,
+          "draft_acc": 134
+        },
+        {
+          "pred_n": 256,
+          "pred_tps": 112.6,
+          "prompt_n": 187,
+          "prompt_tps": 1063.7,
+          "ttft_s": 0.226,
+          "draft_n": 1253,
+          "draft_acc": 172
+        },
+        {
+          "pred_n": 256,
+          "pred_tps": 92.8,
+          "prompt_n": 181,
+          "prompt_tps": 1195.6,
+          "ttft_s": 0.199,
+          "draft_n": 1500,
+          "draft_acc": 155
+        }
+      ]
+    },
+    "code_py": {
+      "decode_tps": 182.5,
+      "ttft_s": 0.197,
+      "draft_acc_pct": 26.2,
+      "runs": [
+        {
+          "pred_n": 256,
+          "pred_tps": 184.5,
+          "prompt_n": 178,
+          "prompt_tps": 1112.4,
+          "ttft_s": 0.194,
+          "draft_n": 758,
+          "draft_acc": 204
+        },
+        {
+          "pred_n": 256,
+          "pred_tps": 201.5,
+          "prompt_n": 172,
+          "prompt_tps": 1136.0,
+          "ttft_s": 0.198,
+          "draft_n": 698,
+          "draft_acc": 209
+        },
+        {
+          "pred_n": 256,
+          "pred_tps": 161.6,
+          "prompt_n": 172,
+          "prompt_tps": 1152.3,
+          "ttft_s": 0.2,
+          "draft_n": 870,
+          "draft_acc": 197
+        }
+      ]
+    },
+    "struct_json": {
+      "decode_tps": 289.6,
+      "ttft_s": 0.219,
+      "draft_acc_pct": 42.5,
+      "runs": [
+        {
+          "pred_n": 219,
+          "pred_tps": 224.0,
+          "prompt_n": 203,
+          "prompt_tps": 1113.2,
+          "ttft_s": 0.235,
+          "draft_n": 541,
+          "draft_acc": 183
+        },
+        {
+          "pred_n": 244,
+          "pred_tps": 335.0,
+          "prompt_n": 191,
+          "prompt_tps": 1054.9,
+          "ttft_s": 0.214,
+          "draft_n": 430,
+          "draft_acc": 217
+        },
+        {
+          "pred_n": 164,
+          "pred_tps": 309.7,
+          "prompt_n": 178,
+          "prompt_tps": 1164.4,
+          "ttft_s": 0.209,
+          "draft_n": 308,
+          "draft_acc": 143
+        }
+      ],
+      "json_valid": "3/3"
+    },
+    "prose_en": {
+      "decode_tps": 157.7,
+      "ttft_s": 0.205,
+      "draft_acc_pct": 17.9,
+      "runs": [
+        {
+          "pred_n": 256,
+          "pred_tps": 98.0,
+          "prompt_n": 174,
+          "prompt_tps": 1157.3,
+          "ttft_s": 0.202,
+          "draft_n": 1425,
+          "draft_acc": 160
+        },
+        {
+          "pred_n": 256,
+          "pred_tps": 122.8,
+          "prompt_n": 174,
+          "prompt_tps": 1142.4,
+          "ttft_s": 0.207,
+          "draft_n": 1132,
+          "draft_acc": 179
+        },
+        {
+          "pred_n": 256,
+          "pred_tps": 252.3,
+          "prompt_n": 175,
+          "prompt_tps": 1157.1,
+          "ttft_s": 0.207,
+          "draft_n": 548,
+          "draft_acc": 218
+        }
+      ]
+    },
+    "thinking_ko": {
+      "decode_tps": 174.1,
+      "ttft_s": 0.232,
+      "draft_acc_pct": 23.3,
+      "runs": [
+        {
+          "pred_n": 512,
+          "pred_tps": 216.0,
+          "prompt_n": 213,
+          "prompt_tps": 1194.4,
+          "ttft_s": 0.235,
+          "draft_n": 1306,
+          "draft_acc": 425
+        },
+        {
+          "pred_n": 512,
+          "pred_tps": 132.1,
+          "prompt_n": 190,
+          "prompt_tps": 1093.6,
+          "ttft_s": 0.23,
+          "draft_n": 2100,
+          "draft_acc": 370
+        }
+      ]
+    }
+  },
+  "vision": {
+    "ok": true,
+    "latency_s": 2.64,
+    "ocr_hits": 4,
+    "ocr_total": 4,
+    "output_preview": "Q4-RCO-256K | 2,536.0 tok/s | DELTA-7391-OMEGA | $48,250.00 USD"
+  },
+  "context_ladder": {
+    "16384": {
+      "prompt_tokens": 16532,
+      "prefill_tps": 1413.0,
+      "decode_tps": 303.8,
+      "ttft_s": 11.79,
+      "niah_pass": true,
+      "reply": "KEY-16K-UPDT-9472"
+    },
+    "32768": {
+      "prompt_tokens": 32912,
+      "prefill_tps": 1352.4,
+      "decode_tps": 262.3,
+      "ttft_s": 24.458,
+      "niah_pass": true,
+      "reply": "KEY-32K-UPDT-9472"
+    },
+    "65536": {
+      "prompt_tokens": 65698,
+      "prefill_tps": 1238.8,
+      "decode_tps": 278.7,
+      "ttft_s": 53.235,
+      "niah_pass": true,
+      "reply": "KEY-64K-UPDT-9472"
+    },
+    "120000": {
+      "prompt_tokens": 120142,
+      "prefill_tps": 1087.4,
+      "decode_tps": 246.7,
+      "ttft_s": 110.856,
+      "niah_pass": true,
+      "reply": "KEY-117K-UPDT-9472"
+    },
+    "240000": {
+      "prompt_tokens": 240158,
+      "prefill_tps": 854.1,
+      "decode_tps": 130.5,
+      "ttft_s": 281.865,
+      "niah_pass": true,
+      "reply": "KEY-234K-UPDT-9472"
+    }
+  },
+  "hardware_peak": {
+    "vram_peak_mib": 22164,
+    "power_peak_w": 246.9,
+    "power_avg_w": 240.6,
+    "temp_peak_c": 73
+  }
+}
