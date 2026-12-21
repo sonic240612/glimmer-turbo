@@ -33,6 +33,26 @@ Get-Content (Join-Path $Root "versions.env") | ForEach-Object {
 if (-not $ModelsDir) { $ModelsDir = Join-Path $Root "models" }
 if (-not $MmprojDir) { $MmprojDir = Join-Path $Root "mmproj" }
 
+if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) {
+    $cmakeCandidates = @(
+        "C:\Program Files\CMake\bin",
+        "C:\Program Files (x86)\CMake\bin"
+    )
+    $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+    if (Test-Path $vswhere) {
+        $vsPaths = & $vswhere -all -products * -property installationPath 2>$null
+        foreach ($vp in $vsPaths) {
+            $cmakeCandidates += (Join-Path $vp "Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin")
+        }
+    }
+    foreach ($dir in $cmakeCandidates) {
+        if (Test-Path (Join-Path $dir "cmake.exe")) {
+            $env:PATH = "$dir;$env:PATH"
+            break
+        }
+    }
+}
+
 foreach ($cmd in @("git", "cmake", "nvidia-smi")) {
     if (-not (Get-Command $cmd -ErrorAction SilentlyContinue)) {
         throw "'$cmd' is missing. Install it and ensure it is on PATH."
@@ -92,16 +112,26 @@ if ($CurrentStamp -ne $Sha) {
 Write-Host "== configuring CMake (CUDA arch: $CudaArch)"
 $BuildDir = Join-Path $LlamaDir "build"
 $LogFile = Join-Path $Root "build.log"
-cmake -S $LlamaDir -B $BuildDir `
-    -DCMAKE_BUILD_TYPE=Release `
-    -DGGML_CUDA=ON `
-    -DCMAKE_CUDA_ARCHITECTURES="$CudaArch" *> $LogFile
+$prevEap = $ErrorActionPreference
+try {
+    $ErrorActionPreference = "Continue"
+    & cmake -S $LlamaDir -B $BuildDir `
+        -DCMAKE_BUILD_TYPE=Release `
+        -DGGML_CUDA=ON `
+        -DCMAKE_CUDA_ARCHITECTURES="$CudaArch" 2>&1 | Out-File -FilePath $LogFile -Encoding utf8
+    if ($LASTEXITCODE -ne 0) {
+        Get-Content $LogFile -Tail 30
+        throw "CMake configure failed. See build.log for details."
+    }
 
-Write-Host "== building llama-server (Release, CL_MPcount=$ClMpCount; see build.log)"
-cmake --build $BuildDir --config Release --target llama-server -- /nr:false /m:1 /p:CL_MPcount=$ClMpCount /v:minimal *>> $LogFile
-if ($LASTEXITCODE -ne 0) {
-    Get-Content $LogFile -Tail 30
-    throw "Build failed. See build.log for details."
+    Write-Host "== building llama-server (Release, CL_MPcount=$ClMpCount; see build.log)"
+    & cmake --build $BuildDir --config Release --target llama-server -- /nr:false /m:1 /p:CL_MPcount=$ClMpCount /v:minimal 2>&1 | Out-File -FilePath $LogFile -Encoding utf8 -Append
+    if ($LASTEXITCODE -ne 0) {
+        Get-Content $LogFile -Tail 30
+        throw "Build failed. See build.log for details."
+    }
+} finally {
+    $ErrorActionPreference = $prevEap
 }
 
 if (-not $BuildOnly) {

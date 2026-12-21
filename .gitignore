@@ -5,6 +5,7 @@
 /lora/
 /dashboard/
 /build.log
+/release/
 __pycache__/
 *.pyc
 *.log
