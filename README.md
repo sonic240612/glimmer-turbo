@@ -37,9 +37,9 @@ Measured on RTX 3090 (245 W power limit, Windows, CUDA 13.2) with 327,680-token 
 | └ 16K / 32K / 64K decode | 159.4 / 133.4 / 143.2 t/s | 303.8 / 262.3 / 278.7 t/s | **265.3 / 255.9 / 234.7 t/s** | 1.66x / 1.92x / 1.64x |
 | └ 120K / 240K decode | 104.3 / 106.6 t/s | 246.7 / 130.5 t/s | **182.3 / 147.8 t/s** | 1.75x / 1.39x |
 
-![Q4_US Architecture and Speed Comparison](bench/reports/q4us_arch_and_speed_kr.png)
+![Q4_US Architecture and Speed Comparison](bench/reports/q4us_arch_and_speed_en.png)
 
-![Q4_US vs INT4 Context Scaling and VRAM](bench/reports/q4us_vs_int4_context_scaling_kr.png)
+![Q4_US vs INT4 Context Scaling and VRAM](bench/reports/q4us_vs_int4_context_scaling_en.png)
 
 ## Setup
 
